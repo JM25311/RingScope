@@ -1041,9 +1041,12 @@ final class RingLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPe
 
     func centralManager(_ central: CBCentralManager, didDiscover p: CBPeripheral,
                         advertisementData data: [String: Any], rssi: NSNumber) {
-        guard central === manager, phase == .scanning || phase == .choosing,
-              let services = data[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID],
-              services.contains(service),
+        guard central === manager, phase == .scanning || phase == .choosing else { return }
+        let services = data[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
+        let manufacturer = (data[CBAdvertisementDataManufacturerDataKey] as? Data)?.prefix(2) == Data([0xb2, 0x02])
+        let localName = ((data[CBAdvertisementDataLocalNameKey] as? String) ?? p.name ?? "").lowercased()
+        let isOura = services.contains(service) || manufacturer || localName.hasPrefix("oura")
+        guard isOura,
               (data[CBAdvertisementDataIsConnectable] as? NSNumber)?.boolValue != false,
               rssi.intValue < 0 else { return } // 127 means RSSI unavailable.
         let candidate = Candidate(ring: p, rssi: rssi.intValue)

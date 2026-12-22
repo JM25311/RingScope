@@ -24,12 +24,27 @@ final class AccessoryAccess: ObservableObject {
         known != nil && known?.uuidString == UserDefaults.standard.string(forKey: "accessoryPeripheral")
     }
     var canSync: Bool { ready && !presenting }
+    private var usingStandardBluetooth: Bool {
+        UserDefaults.standard.bool(forKey: "useStandardBluetooth")
+    }
+
+    func useStandardBluetooth(notice: String? = nil) {
+        UserDefaults.standard.set(true, forKey: "useStandardBluetooth")
+        presenting = false
+        ready = true
+        message = notice
+    }
 
     func launch() {
         #if targetEnvironment(simulator)
         ready = true
         return
         #else
+        if usingStandardBluetooth {
+            ready = true
+            if BackgroundSync.enabled { BackgroundSync.shared.background() }
+            return
+        }
         guard #available(iOS 18, *) else {
             ready = true
             if BackgroundSync.enabled { BackgroundSync.shared.background() }
@@ -56,6 +71,7 @@ final class AccessoryAccess: ObservableObject {
         guard !presenting else { return }
         if !activated {
             requestedDiscovery = true
+            message = "Preparing Bluetooth access…"
             return
         }
         showPicker(migrating: nil)
@@ -83,9 +99,14 @@ final class AccessoryAccess: ObservableObject {
         session.showPicker(for: [item]) { [weak self] error in
             guard let error else { return }
             DispatchQueue.main.async {
-                SyncTrace.record("Picker error \((error as NSError).code)")
+                let ns = error as NSError
+                SyncTrace.record("Picker error \(ns.code)")
                 self?.presenting = false
-                self?.message = "Select your existing ring to allow Bluetooth access."
+                if id == nil {
+                    self?.useStandardBluetooth(notice: "Accessory picker unavailable (code \(ns.code)). Using standard Bluetooth scan.")
+                } else {
+                    self?.message = "Select your existing ring to allow Bluetooth access (code \(ns.code))."
+                }
             }
         }
     }

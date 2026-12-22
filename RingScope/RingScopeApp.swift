@@ -256,6 +256,13 @@ private struct Dashboard: View {
                                 .lineSpacing(3)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: 345)
+                            if let notice = access.message, link.issue == nil {
+                                Text(notice)
+                                    .font(.footnote)
+                                    .foregroundStyle(.orange)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: 345)
+                            }
                         }.multilineTextAlignment(.center)
                         Spacer(minLength: 24)
                         if link.phase == .choosing {
@@ -303,6 +310,11 @@ private struct Dashboard: View {
                                 Button("Skip setup") { link.skipSetup() }.foregroundStyle(.white)
                             } else if link.canVerifySavedKey {
                                 Button("Read with saved key") { link.verifySavedKey() }.foregroundStyle(mint)
+                            } else if !access.ready && !link.phase.busy {
+                                Button("Scan with standard Bluetooth") {
+                                    access.useStandardBluetooth()
+                                    link.start()
+                                }.foregroundStyle(mint)
                             } else if let date = link.checkedAt {
                                 Text("Last sync")
                                 Text(date, style: .time)
