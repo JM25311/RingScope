@@ -752,7 +752,7 @@ final class RingLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPe
         case .offerSetup: return "Only for a new, unclaimed ring. The key stays on this iPhone. Switching apps later may require a ring reset."
         case .authorizing: return "Keep the ring and phone together. No Oura login is needed."
         case .done where authenticated && !locked: return "This iPhone’s key worked. The Bluetooth check is complete."
-        case .done where locked && hasSavedKey: return "Bluetooth worked. These readings require an accepted app key. This check left your saved key alone."
+        case .done where hasSavedKey && !authenticated: return "Bluetooth worked and a saved key was found. Tap Read with saved key below to unlock history."
         case .done where locked: return "The ring answered. Locked readings need a separate app key, even after Bluetooth pairing."
         case .done: return "The ring replied. This Bluetooth session has ended."
         case .failed: return "Move the ring closer and try again."
@@ -890,9 +890,9 @@ final class RingLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPe
             manager.cancelPeripheralConnection(selected)
         }
         sessionKey = nil
-        if !cancelled, error == nil, hasSavedKey, !authenticated, locked, intent == .status {
+        if !cancelled, hasSavedKey, !authenticated, fingerprint != nil, intent == .status || intent == .verify {
             lastCheckedRing = fingerprint
-            canVerifySavedKey = fingerprint != nil
+            canVerifySavedKey = true
         }
         verificationTarget = nil
         fingerprint = nil
@@ -1473,7 +1473,12 @@ final class RingLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPe
     }
 
     private func handleAuth(_ data: Data) {
-        guard let reply = RingSession.reply(data), let key = sessionKey else { return }
+        guard let reply = RingSession.reply(data), let key = sessionKey else {
+            let b = [UInt8](data)
+            let shape = b.prefix(3).map { String(format: "%02X", $0) }.joined(separator: " ")
+            note("Unexpected auth reply · \(b.count) bytes · \(shape)")
+            return
+        }
         switch (step, reply) {
         case (.registering, .registered(0)):
             note("Setup acknowledged. Verifying the saved key.")
