@@ -224,7 +224,7 @@ private struct Dashboard: View {
                             if link.hasActiveRing {
                                 RingArtwork(active: link.phase.busy).frame(width: 42,height:42).accessibilityHidden(true)
                             } else { Image(systemName: "waveform.path.ecg").foregroundStyle(mint) }
-                            Text(wide ? "Oura Ring 4" : "RingScope").font(.title2.bold()).tracking(-0.7)
+                            Text(wide ? link.name : "RingScope").font(.title2.bold()).tracking(-0.7)
                         }
                         Spacer()
                         if link.hasActiveRing {
@@ -651,7 +651,7 @@ private struct Dashboard: View {
                 }
                 Section("What this checks") {
                     Text("RingScope checks firmware, battery and daytime heart rate. After successful authentication it also reads up to 8,192 stored events per sync. Live heart rate listens for new readings while the app is open.")
-                    Text("Set up this ring registers a key for a new Ring 4. Only use it for your own ring that has never been set up. The key stays in this iPhone’s Keychain. Switching phones or apps may require a reset.")
+                    Text("Set up this ring registers a key for an unclaimed Oura Ring (Gen 3 or Ring 4). Only use it for your own ring that has never been set up. The key stays in this iPhone’s Keychain. Switching phones or apps may require a reset.")
                     Text("Bluetooth pairing lets your phone talk to the ring. Some replies also require an app key. A locked reading means the ring asked for that key.")
                     if case let .heartPayload(bytes) = link.results[.heart] {
                         Text("Latest daytime HR payload").font(.headline)

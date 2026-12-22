@@ -51,8 +51,11 @@ extension SensorRecord {
                 guard (b[i+1] >> 3) & 3 == 1 else { return nil }
                 return HeartRate.fromInterval(Int(b[i]) * 8 + Int(b[i+1] & 7))
             }
-        case 0x60 where b.count == 14:
-            return (0..<6).compactMap { i in
+        case 0x44 where b.count == 14,
+             0x60 where b.count == 14,
+             0x71 where b.count == 14 && (b[13] & 8) == 0:
+            let count = type == 0x71 ? 5 : 6
+            return (0..<count).compactMap { i in
                 let pairedBits = (b[12 + i/4] >> (6 - 2*(i%4))) & 3
                 let interval = Int(b[i])*8 + Int(pairedBits)*2 + Int(b[i+6] & 1)
                 return HeartRate.fromInterval(interval)

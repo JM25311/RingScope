@@ -69,11 +69,10 @@ final class AccessoryAccess: ObservableObject {
         message = nil
         let descriptor = ASDiscoveryDescriptor()
         descriptor.bluetoothServiceUUID = CBUUID(string: RingID.service)
-        descriptor.bluetoothNameSubstring = "Oura Ring"
         let image = Self.ringImage
         let item: ASPickerDisplayItem
         if let id {
-            let migration = ASMigrationDisplayItem(name: "Oura Ring 4", productImage: image, descriptor: descriptor)
+            let migration = ASMigrationDisplayItem(name: "Oura Ring", productImage: image, descriptor: descriptor)
             migration.peripheralIdentifier = id
             item = migration
         } else {

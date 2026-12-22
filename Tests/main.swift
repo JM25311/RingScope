@@ -4,7 +4,7 @@ func expect(_ query: RingQuery, _ wire: [UInt8], _ expected: RingResult?, line: 
     precondition(query.parse(Data(wire)) == expected, "Incorrect reply at line \(line)")
 }
 
-precondition(RingQuery.allCases.map(\.request) == [Data([8,0]),Data([12,0]),Data([47,2,36,2])])
+precondition(RingQuery.allCases.map(\.request) == [Data([8,3,0,0,0]),Data([12,0]),Data([47,2,36,2])])
 for query in RingQuery.allCases {
     expect(query, [0x2f, 2, 0x2f, 1], .locked)
     expect(query, [0x2f, 3, 0x2f, 1], nil)
@@ -86,6 +86,13 @@ precondition(history.records[0].payloadHex == "010203040506")
 var emptyPage = HistoryPage(start: 0)
 try emptyPage.receive(Data([0x11,1,0]))
 precondition(emptyPage.complete && emptyPage.records.isEmpty && emptyPage.nextStart == nil)
+var fullPageZeroLeft = HistoryPage(start: 100)
+for i in 0..<HistoryPage.size {
+    let tick = UInt32(101 + i)
+    try fullPageZeroLeft.receive(Data([0x46, 6, UInt8(tick & 0xff), UInt8((tick >> 8) & 0xff), 0, 0, 0x80, 0x0c]))
+}
+try fullPageZeroLeft.receive(Data([0x11, 6, UInt8(HistoryPage.size), 0, 0, 0, 0, 0]))
+precondition(fullPageZeroLeft.complete && fullPageZeroLeft.nextStart == 100 + UInt32(HistoryPage.size) + 1)
 for malformed in [[UInt8](),[0x47,5,0,0,0,0],[0x11,1,5],[0x47,3,0,0,0]] {
     var p = HistoryPage(start: 0)
     do { try p.receive(Data(malformed)); preconditionFailure("invalid page accepted") }
@@ -106,6 +113,9 @@ precondition(HeartRate.cached(Data(repeating: 255, count: 9)) == nil)
 precondition(HeartRate.cached(Data([0x20,3])) == nil)
 precondition(sample(0x80,"6408641064000008").heartRates == [75])
 precondition(sample(0x60,"6464646464640000000000000000").heartRates == [75,75,75,75,75,75])
+precondition(sample(0x44,"6464646464640000000000000000").heartRates == [75,75,75,75,75,75])
+precondition(sample(0x71,"6464646464000100000101004040").heartRates == [75,75,75,75,75])
+precondition(sample(0x71,"6464646464000000000000000008").heartRates.isEmpty)
 precondition(sample(0x6a,"78000000780004020000").heartRates == [60])
 precondition(sample(0x6a,"78000000780004030000").heartRates.isEmpty)
 precondition(sample(0x5d,"3c204710").heartRates == [60,71])

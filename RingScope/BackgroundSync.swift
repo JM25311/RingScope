@@ -44,8 +44,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 // One pending connection to the user's saved peripheral. The OS handles
 // waiting. No repeating timers, scanning, registration or settings changes.
 final class BackgroundSync {
-    static let identifier = "com.parasadhikary.RingScope.refresh"
-    static let restorationID = "com.parasadhikary.RingScope.savedRing"
+    static let identifier = (Bundle.main.bundleIdentifier ?? "com.parasadhikary.RingScope") + ".refresh"
+    static let restorationID = (Bundle.main.bundleIdentifier ?? "com.parasadhikary.RingScope") + ".savedRing"
     static let shared = BackgroundSync()
     static var frequentPulse: Bool {
         guard let hardware else { return false }

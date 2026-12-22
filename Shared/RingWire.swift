@@ -9,7 +9,7 @@ enum RingQuery: String, CaseIterable {
 
     var request: Data {
         switch self {
-        case .firmware: return Data([0x08, 0])
+        case .firmware: return Data([0x08, 3, 0, 0, 0])
         case .battery: return Data([0x0c, 0])
         case .heart: return Data([0x2f, 2, 0x24, 2])
         }

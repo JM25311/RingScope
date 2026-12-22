@@ -54,7 +54,7 @@ enum Signal: Int, CaseIterable, Identifiable {
     // another channel must not hide rare packets such as a bedtime window.
     var sourceTags: [UInt8]? {
         switch self {
-        case .pulse: return [0x5d,0x60,0x6a,0x80]
+        case .pulse: return [0x44,0x5d,0x60,0x6a,0x71,0x80]
         case .motion: return [0x47]
         case .activity: return [0x50]
         case .exertion: return [0x74]
@@ -219,7 +219,7 @@ extension SensorRecord {
             }
         default: break
         }
-        if [0x5d,0x60,0x6a,0x80].contains(type) { values[.pulse] = heartRates.map(Double.init) }
+        if [0x44,0x5d,0x60,0x6a,0x71,0x80].contains(type) { values[.pulse] = heartRates.map(Double.init) }
         return values.filter { !$0.value.isEmpty }
     }
 }

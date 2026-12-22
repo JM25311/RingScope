@@ -39,7 +39,7 @@ final class RingLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPe
         var name: String {
             // Older rings can advertise a unique serial number in their name.
             let name = ring.name ?? ""
-            return ["Oura Ring 4", "Oura Ring 5", "Oura Ring Gen3"].first { name.hasPrefix($0) } ?? "Oura Ring"
+            return ["Oura Ring 4", "Oura Ring 5", "Oura Ring Gen3", "Oura Ring 3"].first { name.hasPrefix($0) } ?? "Oura Ring"
         }
         var signal: String { rssi.map { "\($0) dBm" } ?? "Connected to iOS" }
     }
@@ -1192,9 +1192,8 @@ final class RingLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPe
             if authenticated, !locked {
                 return readModes()
             }
-            if results[.battery] == .locked, results[.heart] == .locked,
-               !authenticated, !hasSavedKey, verificationTarget == nil, fingerprint != nil,
-               sessionKey == nil, name == "Oura Ring 4" {
+            if !authenticated, !hasSavedKey, verificationTarget == nil, fingerprint != nil,
+               sessionKey == nil, versions != nil {
                 phase = .offerSetup
                 note("First-time setup available for an unclaimed ring")
                 deadline?.invalidate()
@@ -1329,7 +1328,7 @@ final class RingLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPe
             let previous = latestEvent
             latestEvent = max(latestEvent, page.lastTick ?? 0)
             var freshBeats = 0
-            for record in page.records where [0x5d,0x60,0x6a,0x80].contains(record.type) {
+            for record in page.records where [0x44,0x5d,0x60,0x6a,0x71,0x80].contains(record.type) {
                 let count = record.heartRates.count
                 if count > 0 { latestBeat = max(latestBeat ?? 0,record.ringTicks) }
                 if record.ringTicks > previous { freshBeats += count }
@@ -1447,7 +1446,7 @@ final class RingLink: NSObject, ObservableObject, CBCentralManagerDelegate, CBPe
                 key = saved
                 note("Requesting setup after reset with the saved key.")
             } else {
-                guard !hasSavedKey, name == "Oura Ring 4" else { return }
+                guard !hasSavedKey, versions != nil else { return }
                 key = try RingKey.createOnce(for: id)
                 hasSavedKey = true
                 note("Key saved on this iPhone. Requesting first-time setup.")

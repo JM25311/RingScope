@@ -86,8 +86,8 @@ struct HistoryPage {
     }
 
     var nextStart: UInt32? {
-        guard complete, let lastTick, lastTick < .max, bytesRemaining != 0,
-              events == Self.size || (bytesRemaining ?? 0) > 0 else { return nil }
+        guard complete, let lastTick, lastTick < .max,
+              (events == Self.size && lastTick > start) || (bytesRemaining ?? 0) > 0 else { return nil }
         return lastTick + 1
     }
 }

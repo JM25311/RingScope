@@ -109,12 +109,20 @@ struct Coverage {
     let gaps: [PulseGap]
     let lastPulse: UInt32?
 
+    private static func isSupportedHeart(_ record: SensorRecord) -> Bool {
+        switch record.type {
+        case 0x5d, 0x60, 0x6a, 0x80: return true
+        case 0x44, 0x71: return record.payloadHex.count == 28
+        default: return false
+        }
+    }
+
     init(records: [SensorRecord], endTick: UInt32? = nil) {
         self.records = records.count
         motion = records.filter { $0.type == 0x47 }.count
         gaitParts = records.filter { [0x7e,0x7f].contains($0.type) }.count
         temperatures = records.filter { [0x46,0x69,0x75].contains($0.type) }.count
-        let packets = records.filter { [0x60,0x80,0x5d,0x6a].contains($0.type) }
+        let packets = records.filter(Self.isSupportedHeart)
         heartPackets = packets.count
         let accepted = packets.filter { !$0.heartRates.isEmpty }
         usableHeartPackets = accepted.count
@@ -137,8 +145,8 @@ struct Coverage {
             let end = open ? latest : times[index + 1]
             guard end - start >= 1200 else { continue }
             let inside = records.filter { $0.ringTicks > start && ($0.ringTicks < end || (open && $0.ringTicks == end)) }
-            let rejected = inside.filter { [0x60,0x80,0x5d,0x6a].contains($0.type) }.count
-            let unsupported = inside.filter { [0x44,0x71].contains($0.type) }.count
+            let rejected = inside.filter(Self.isSupportedHeart).count
+            let unsupported = inside.filter { [0x44,0x71].contains($0.type) && $0.payloadHex.count != 28 }.count
             intervals.append(PulseGap(start: start, end: end, rejected: rejected, unsupported: unsupported,
                                       other: inside.count - rejected - unsupported,
                                       motion: inside.filter { $0.type == 0x47 }.count, ongoing: open))
