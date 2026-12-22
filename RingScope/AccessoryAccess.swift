@@ -36,23 +36,11 @@ final class AccessoryAccess: ObservableObject {
     }
 
     func launch() {
-        #if targetEnvironment(simulator)
         ready = true
-        return
-        #else
-        if usingStandardBluetooth {
-            ready = true
-            if BackgroundSync.enabled { BackgroundSync.shared.background() }
-            return
-        }
-        guard #available(iOS 18, *) else {
-            ready = true
-            if BackgroundSync.enabled { BackgroundSync.shared.background() }
-            return
-        }
-        let session = ASAccessorySession()
-        sessionObject = session
-        session.activate(on: .main) { [weak self] event in self?.handle(event) }
+        presenting = false
+        message = nil
+        #if !targetEnvironment(simulator)
+        if BackgroundSync.enabled { BackgroundSync.shared.background() }
         #endif
     }
 
