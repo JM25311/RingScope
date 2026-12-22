@@ -9,10 +9,14 @@ on:
         description: "Optional custom bundle ID (leave blank for default)"
         required: false
         default: "com.parasadhikary.RingScope"
+      runner:
+        description: "macOS runner label"
+        required: false
+        default: "macos-26-intel"
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
 
     steps:
       - name: Checkout repository
